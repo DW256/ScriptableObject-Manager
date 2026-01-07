@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using DW256.ScriptableObjectManager.Core;
 using DW256.ScriptableObjectManager.Reflection;
+using DW256.ScriptableObjectManager.Validation;
 
 namespace DW256.ScriptableObjectManager.UI
 {
@@ -9,6 +11,8 @@ namespace DW256.ScriptableObjectManager.UI
     {
         private AssetIndex _index;
         private DependencyGraph _dependencyGraph;
+
+        private List<ValidationResult> _validationResults;
 
         private System.Type _selectedType;
         private AssetEntry _selectedEntry;
@@ -30,6 +34,11 @@ namespace DW256.ScriptableObjectManager.UI
         {
             _index = AssetIndexer.BuildIndex();
             _dependencyGraph = DependencyGraphBuilder.Build(_index);
+
+            var context = new ValidationContext(_index);
+            _validationResults = new List<ValidationResult>(
+                ValidationRunner.RunAll(context));
+
             _selectedType = null;
             _selectedEntry = null;
         }
@@ -47,6 +56,7 @@ namespace DW256.ScriptableObjectManager.UI
 
             InspectorView.Draw(_selectedEntry);
             DependencyView.Draw(_selectedEntry, _dependencyGraph);
+            ValidationView.Draw(_validationResults, ref _selectedEntry);
         }
 
         private void DrawToolbar()
