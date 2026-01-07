@@ -1,0 +1,14 @@
+{
+  "name": "ScriptableObjectManager.Editor",
+  "rootNamespace": "DW256.ScriptableObjectManager",
+  "references": [],
+  "includePlatforms": [ "Editor" ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

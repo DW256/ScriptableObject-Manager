@@ -1,0 +1,9 @@
+{
+  "name": "ScriptableObjectManager.Editor.Tests",
+  "rootNamespace": "DW256.ScriptableObjectManager.Tests",
+  "references": [
+    "ScriptableObjectManager.Editor"
+  ],
+  "includePlatforms": [ "Editor" ],
+  "autoReferenced": false
+}
