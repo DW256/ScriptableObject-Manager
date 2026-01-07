@@ -1,0 +1,67 @@
+using UnityEditor;
+using UnityEngine;
+using DW256.ScriptableObjectManager.Core;
+using DW256.ScriptableObjectManager.Reflection;
+
+namespace DW256.ScriptableObjectManager.UI
+{
+    public sealed class ScriptableObjectManagerWindow : EditorWindow
+    {
+        private AssetIndex _index;
+        private DependencyGraph _dependencyGraph;
+
+        private System.Type _selectedType;
+        private AssetEntry _selectedEntry;
+
+        private string _search;
+
+        [MenuItem("Tools/ScriptableObject Manager")]
+        public static void Open()
+        {
+            GetWindow<ScriptableObjectManagerWindow>("SO Manager");
+        }
+
+        private void OnEnable()
+        {
+            Rebuild();
+        }
+
+        private void Rebuild()
+        {
+            _index = AssetIndexer.BuildIndex();
+            _dependencyGraph = DependencyGraphBuilder.Build(_index);
+            _selectedType = null;
+            _selectedEntry = null;
+        }
+
+        private void OnGUI()
+        {
+            DrawToolbar();
+
+            EditorGUILayout.BeginHorizontal();
+
+            TypeListView.Draw(_index, ref _selectedType, ref _selectedEntry);
+            AssetListView.Draw(_index, _selectedType, ref _selectedEntry, _search);
+
+            EditorGUILayout.EndHorizontal();
+
+            InspectorView.Draw(_selectedEntry);
+            DependencyView.Draw(_selectedEntry, _dependencyGraph);
+        }
+
+        private void DrawToolbar()
+        {
+            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+
+            if (GUILayout.Button("Refresh", EditorStyles.toolbarButton))
+            {
+                Rebuild();
+            }
+
+            GUILayout.FlexibleSpace();
+            _search = GUILayout.TextField(_search, EditorStyles.toolbarSearchField);
+
+            EditorGUILayout.EndHorizontal();
+        }
+    }
+}
