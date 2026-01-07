@@ -13,6 +13,7 @@ namespace DW256.ScriptableObjectManager.UI
         private DependencyGraph _dependencyGraph;
 
         private ValidationRulesView _validationRulesView;
+        private ValidationView _validationView;
         private List<ValidationResult> _validationResults;
 
         private System.Type _selectedType;
@@ -29,6 +30,7 @@ namespace DW256.ScriptableObjectManager.UI
         private void OnEnable()
         {
             _validationRulesView = new ValidationRulesView();
+            _validationView = new ValidationView();
             Rebuild();
         }
 
@@ -62,7 +64,7 @@ namespace DW256.ScriptableObjectManager.UI
 
             InspectorView.Draw(_selectedEntry);
             DependencyView.Draw(_selectedEntry, _dependencyGraph);
-            ValidationView.Draw(_validationResults, ref _selectedEntry);
+            _validationView.Draw(_validationResults, ref _selectedEntry);
         }
 
         private void DrawToolbar()

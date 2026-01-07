@@ -6,14 +6,29 @@ using DW256.ScriptableObjectManager.Core;
 
 namespace DW256.ScriptableObjectManager.UI
 {
-    internal static class ValidationView
+    internal sealed class ValidationView
     {
-        public static void Draw(
+        private Vector2 _scroll;
+
+        // Severity filters
+        private bool _showInfo = true;
+        private bool _showWarning = true;
+        private bool _showError = true;
+
+        public void Draw(
             IReadOnlyList<ValidationResult> results,
             ref AssetEntry selectedEntry)
         {
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Validation Results", EditorStyles.boldLabel);
+
+            EditorGUILayout.BeginHorizontal();
+            _showInfo = GUILayout.Toggle(_showInfo, "Info", EditorStyles.toolbarButton);
+            _showWarning = GUILayout.Toggle(_showWarning, "Warning", EditorStyles.toolbarButton);
+            _showError = GUILayout.Toggle(_showError, "Error", EditorStyles.toolbarButton);
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.Space(2);
 
             if (results == null || results.Count == 0)
             {
@@ -21,8 +36,15 @@ namespace DW256.ScriptableObjectManager.UI
                 return;
             }
 
+            _scroll = EditorGUILayout.BeginScrollView(_scroll, GUILayout.Height(300));
+
             foreach (var result in results)
             {
+                if ((result.Severity == ValidationSeverity.Info && !_showInfo) ||
+                    (result.Severity == ValidationSeverity.Warning && !_showWarning) ||
+                    (result.Severity == ValidationSeverity.Error && !_showError))
+                    continue;
+
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     DrawSeverity(result.Severity);
@@ -36,11 +58,13 @@ namespace DW256.ScriptableObjectManager.UI
                     }
                 }
             }
+
+            EditorGUILayout.EndScrollView();
         }
 
         private static void DrawSeverity(ValidationSeverity severity)
         {
-            var label = severity switch
+            string label = severity switch
             {
                 ValidationSeverity.Info => "INFO",
                 ValidationSeverity.Warning => "WARN",
@@ -48,9 +72,9 @@ namespace DW256.ScriptableObjectManager.UI
                 _ => "?"
             };
 
-            var color = severity switch
+            Color color = severity switch
             {
-                ValidationSeverity.Info => Color.gray,
+                ValidationSeverity.Info => Color.cyan,
                 ValidationSeverity.Warning => Color.yellow,
                 ValidationSeverity.Error => Color.red,
                 _ => Color.white
