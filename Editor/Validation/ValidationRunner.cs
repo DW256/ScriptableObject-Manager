@@ -1,51 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using UnityEditor;
+using UnityEngine;
 
 namespace DW256.ScriptableObjectManager.Validation
 {
     public static class ValidationRunner
     {
-        private static IReadOnlyList<IValidationRule> _cachedRules;
-
-        public static IReadOnlyList<IValidationRule> Rules
-        {
-            get
-            {
-                if (_cachedRules == null)
-                    _cachedRules = BuildRuleCache();
-
-                return _cachedRules;
-            }
-        }
-
-        private static IReadOnlyList<IValidationRule> BuildRuleCache()
-        {
-            return TypeCache.GetTypesDerivedFrom<IValidationRule>()
-                .Where(t => !t.IsAbstract && !t.IsInterface)
-                .Select(t =>
-                {
-                    try
-                    {
-                        return (IValidationRule)Activator.CreateInstance(t);
-                    }
-                    catch
-                    {
-                        return null;
-                    }
-                })
-                .Where(r => r != null)
-                .ToList();
-        }
-
         public static IEnumerable<ValidationResult> RunAll(ValidationContext context)
         {
-            foreach (var rule in Rules)
+            foreach (var rule in ValidationRuleRegistry.GetEnabledRules())
             {
-                if (!ValidationRuleSettings.IsEnabled(rule))
-                    continue;
-
                 IEnumerable<ValidationResult> results;
 
                 try
@@ -54,7 +18,7 @@ namespace DW256.ScriptableObjectManager.Validation
                 }
                 catch (Exception ex)
                 {
-                    UnityEngine.Debug.LogException(ex);
+                    Debug.LogException(ex);
                     continue;
                 }
 
@@ -66,9 +30,11 @@ namespace DW256.ScriptableObjectManager.Validation
             }
         }
 
+        public static IReadOnlyList<IValidationRule> Rules => ValidationRuleRegistry.Rules;
+
         public static void InvalidateCache()
         {
-            _cachedRules = null;
+            ValidationRuleRegistry.Invalidate();
         }
     }
 }
