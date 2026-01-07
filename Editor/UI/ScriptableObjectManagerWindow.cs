@@ -12,6 +12,7 @@ namespace DW256.ScriptableObjectManager.UI
         private AssetIndex _index;
         private DependencyGraph _dependencyGraph;
 
+        private ValidationRulesView _validationRulesView;
         private List<ValidationResult> _validationResults;
 
         private System.Type _selectedType;
@@ -27,6 +28,7 @@ namespace DW256.ScriptableObjectManager.UI
 
         private void OnEnable()
         {
+            _validationRulesView = new ValidationRulesView();
             Rebuild();
         }
 
@@ -46,6 +48,10 @@ namespace DW256.ScriptableObjectManager.UI
         private void OnGUI()
         {
             DrawToolbar();
+
+            _validationRulesView.Draw();
+
+            EditorGUILayout.Space(6);
 
             EditorGUILayout.BeginHorizontal();
 
