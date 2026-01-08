@@ -1,12 +1,14 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using DW256.ScriptableObjectManager.Core;
-using System.Linq;
 
 namespace DW256.ScriptableObjectManager.Batch
 {
     internal sealed class ResetSerializedFieldBatchOperation
-        : IBatchOperation, IBatchOperationUI, IBatchOperationValidation
+        : IBatchOperation, IBatchOperationUI
     {
         public string Name => "Reset Serialized Field";
         public string Description =>
@@ -14,141 +16,101 @@ namespace DW256.ScriptableObjectManager.Batch
 
         private string _fieldPath;
 
-        private string[] _availableFields;
+        private FieldInfo[] _fields;
         private int _fieldIndex = -1;
         private IReadOnlyCollection<AssetEntry> _lastTargets;
+        private Type _cachedType;
 
         public void DrawUI()
         {
-            RebuildFieldList(_lastTargets);
+            if (_lastTargets == null || _lastTargets.Count == 0)
+                return;
 
-            if (_availableFields == null || _availableFields.Length == 0)
+            // enforce mixed-type strict
+            if (HasMixedTypes(_lastTargets))
             {
                 EditorGUILayout.HelpBox(
-                    "No common serialized fields across selected assets.",
+                    "Mixed asset types are not supported for this operation.",
+                    MessageType.Warning);
+                return;
+            }
+
+            var type = _lastTargets.First().Instance.GetType();
+            if (_cachedType != type)
+            {
+                _cachedType = type;
+                _fields = BatchFieldUtility
+                    .GetValidSerializedFields(type)
+                    .ToArray();
+                _fieldIndex = _fields.Length > 0 ? 0 : -1;
+                _fieldPath = _fields.Length > 0 ? _fields[0].Name : null;
+            }
+
+            if (_fields == null || _fields.Length == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "No valid serialized fields found.",
                     MessageType.Info);
                 return;
             }
 
-            _fieldIndex = EditorGUILayout.Popup(
-                "Field",
-                _fieldIndex,
-                _availableFields);
-
-            _fieldPath = _availableFields[_fieldIndex];
+            var names = _fields.Select(f => f.Name).ToArray();
+            _fieldIndex = EditorGUILayout.Popup("Field", _fieldIndex, names);
+            _fieldPath = _fields[_fieldIndex].Name;
         }
 
         public bool CanExecute(IReadOnlyCollection<AssetEntry> targets)
         {
-            _lastTargets = targets;
-
-            if (_fieldIndex < 0 || string.IsNullOrEmpty(_fieldPath))
+            if (targets == null || targets.Count == 0)
                 return false;
 
-            foreach (var entry in targets)
-            {
-                if (entry?.Instance == null)
-                    return false;
-            }
+            _lastTargets = targets;
 
-            return true;
+            if (HasMixedTypes(targets))
+                return false;
+
+            return !string.IsNullOrEmpty(_fieldPath);
         }
 
         public void Execute(IReadOnlyCollection<AssetEntry> targets)
         {
             foreach (var entry in targets)
             {
-                if (entry?.Instance == null)
+                var instance = entry?.Instance;
+                if (instance == null)
                     continue;
 
-                var so = new SerializedObject(entry.Instance);
-                var prop = so.FindProperty(_fieldPath);
-                if (prop == null)
+                var field = instance.GetType()
+                    .GetField(_fieldPath, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+                if (field == null)
                     continue;
 
-                ResetProperty(prop);
-                so.ApplyModifiedProperties();
+                Undo.RecordObject(instance, Name);
+
+                object defaultValue = field.FieldType.IsValueType
+                    ? Activator.CreateInstance(field.FieldType)
+                    : null;
+
+                field.SetValue(instance, defaultValue);
+                EditorUtility.SetDirty(instance);
             }
         }
 
-        public string GetValidationMessage(IReadOnlyCollection<AssetEntry> targets)
+        private static bool HasMixedTypes(IReadOnlyCollection<AssetEntry> targets)
         {
-            if (string.IsNullOrWhiteSpace(_fieldPath))
-                return "Field name is required.";
+            Type type = null;
 
             foreach (var entry in targets)
             {
-                if (entry?.Instance == null)
-                    return "Invalid asset entry.";
-
-                var so = new SerializedObject(entry.Instance);
-                if (so.FindProperty(_fieldPath) == null)
-                    return $"Field '{_fieldPath}' not found on {entry.Instance.name}.";
+                var t = entry.Instance.GetType();
+                if (type == null)
+                    type = t;
+                else if (type != t)
+                    return true;
             }
 
-            return null;
-        }
-
-        private static void ResetProperty(SerializedProperty prop)
-        {
-            switch (prop.propertyType)
-            {
-                case SerializedPropertyType.Integer:
-                    prop.intValue = default;
-                    break;
-                case SerializedPropertyType.Boolean:
-                    prop.boolValue = default;
-                    break;
-                case SerializedPropertyType.Float:
-                    prop.floatValue = default;
-                    break;
-                case SerializedPropertyType.String:
-                    prop.stringValue = string.Empty;
-                    break;
-                case SerializedPropertyType.ObjectReference:
-                    prop.objectReferenceValue = null;
-                    break;
-                case SerializedPropertyType.Enum:
-                    prop.enumValueIndex = 0;
-                    break;
-            }
-        }
-
-        private void RebuildFieldList(IReadOnlyCollection<AssetEntry> targets)
-        {
-            if (targets == null || targets.Count == 0)
-            {
-                _availableFields = null;
-                _fieldIndex = -1;
-                return;
-            }
-
-            if (ReferenceEquals(_lastTargets, targets) && _availableFields != null)
-                return;
-
-            _lastTargets = targets;
-
-            HashSet<string> common = null;
-
-            foreach (var entry in targets)
-            {
-                if (entry?.Instance == null)
-                    return;
-
-                var so = new SerializedObject(entry.Instance);
-                var it = so.GetIterator();
-
-                var fields = new HashSet<string>();
-                while (it.NextVisible(true))
-                    fields.Add(it.propertyPath);
-
-                common = common == null
-                    ? fields
-                    : new HashSet<string>(common.Intersect(fields));
-            }
-
-            _availableFields = common?.OrderBy(f => f).ToArray();
-            _fieldIndex = _availableFields != null && _availableFields.Length > 0 ? 0 : -1;
+            return false;
         }
     }
 }
