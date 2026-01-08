@@ -36,7 +36,8 @@ namespace DW256.ScriptableObjectManager.UI
                 return;
             }
 
-            _scroll = EditorGUILayout.BeginScrollView(_scroll, GUILayout.Height(300));
+            // _scroll = EditorGUILayout.BeginScrollView(_scroll, GUILayout.Height(300));
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             foreach (var result in results)
             {

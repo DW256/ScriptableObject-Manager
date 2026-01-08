@@ -13,7 +13,7 @@ namespace DW256.ScriptableObjectManager.UI
             EditorGUILayout.LabelField("Validation Rules", EditorStyles.boldLabel);
             EditorGUILayout.Space(4);
 
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            _scroll = EditorGUILayout.BeginScrollView(_scroll, GUILayout.Height(140));
 
             foreach (var rule in ValidationRunner.Rules)
             {

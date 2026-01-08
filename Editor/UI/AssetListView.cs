@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using System.Linq;
 using DW256.ScriptableObjectManager.Core;
 
 namespace DW256.ScriptableObjectManager.UI
@@ -9,7 +10,7 @@ namespace DW256.ScriptableObjectManager.UI
         public static void Draw(
             AssetIndex index,
             System.Type selectedType,
-            ref AssetEntry selectedEntry,
+            ScriptableObjectManagerWindow owner,
             string search)
         {
             EditorGUILayout.BeginVertical(GUILayout.Width(300));
@@ -27,12 +28,20 @@ namespace DW256.ScriptableObjectManager.UI
                     !entry.Instance.name.ToLower().Contains(search.ToLower()))
                     continue;
 
-                var isSelected = entry == selectedEntry;
+                bool isSelected = owner.SelectedEntries.Contains(entry);
 
-                if (GUILayout.Toggle(isSelected, entry.Instance.name, "Button"))
+                var style = new GUIStyle(EditorStyles.label);
+                if (isSelected)
                 {
-                    selectedEntry = entry;
+                    style.normal.background = Texture2D.grayTexture;
+                    style.normal.textColor = Color.white;
                 }
+
+                if (GUILayout.Button(entry.Instance.name, style))
+                {
+                    owner.SelectEntry(entry);
+                }
+
             }
 
             EditorGUILayout.EndVertical();
